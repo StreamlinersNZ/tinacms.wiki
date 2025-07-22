@@ -90,10 +90,9 @@ git push -u origin HEAD   # "-u" sets upstream so later pushes are plain `git pu
 
 ---
 
-## 6  — Merge safely (no force‑push)
+## 6  — Merge
 
-- **Rebase & merge** (preferred): keeps a linear history and fast‑forwards `main` if no new commits landed since the PR was opened.
-- **Merge** (regular): adds a merge commit — acceptable if branch protections require it.
+- **Rebase & merge** : keeps a linear history and fast‑forwards `main` if no new commits landed since the PR was opened.
 
 ---
 
