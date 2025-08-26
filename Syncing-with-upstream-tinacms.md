@@ -1,6 +1,6 @@
 # TinaCMS **Upstream → Fork** Sync Playbook
 
-**Goal**  — keep `StreamlinersNZ/tinacms` `main` in‑sync with `tinacms/tinacms` `main`, while re‑applying our custom patches.
+**Goal** — keep `StreamlinersNZ/tinacms` `main` in‑sync with `tinacms/tinacms` `main`, while having a custom branch `streamliners-main` that we use for our changes.
 
 
 | Remote       | URL                                             | Purpose                            |
@@ -8,9 +8,19 @@
 | **origin**   | `https://github.com/StreamlinersNZ/tinacms.git` | our fork (push here)               |
 | **upstream** | `https://github.com/tinacms/tinacms.git`        | canonical TinaCMS repo (read‑only) |
 
+
 ---
 
-## 0  — One‑time setup
+# Sync our fork with upstream
+
+Use the _Sync fork_ button on our fork to perform this where it will update our `main` branch to be in sync with the `tinacms/tinacms` `main` branch
+
+<img width="936" height="137" alt="image" src="https://github.com/user-attachments/assets/8f19ddb8-8846-476b-afef-e723c540aae9" />
+
+
+# Working with our fork
+
+## One‑time setup
 
 ```bash
 # Add upstream once (skip if it already exists)
@@ -20,39 +30,30 @@ git remote add upstream https://github.com/tinacms/tinacms.git
 git fetch --all --prune
 ```
 
----
 
-## 1  — List our custom commits
+## Update our custom branch with upstream
 
+### Rebase custom branch off main
+
+This is the perferred approach to keep a clean branch that isn't full of `merged main into...` commits and only have our small changeset.
+
+After [syncing our fork with upstream](#sync-our-fork-with-upstream), you can now rebase our custom branch off main
+
+(in our fork)
 ```bash
-# Commits on origin/main that are not in upstream/main
-git cherry -v upstream/main origin/main
+# Pull all refs & prune deleted ones
+git fetch --all --prune
+
+# Change over to our custom branch
+git checkout streamliners-main
+
+# Rebase off main
+git rebase origin/main
 ```
 
-Copy the SHAs you need (example: `7674fa9`, `50f1a05`).
+If you get any conflicts on pnpm-lock.yaml file then always accept their changes during the rebase to regenerate at the end.
 
----
-
-## 2  — Create a **sync** branch *without* tracking `upstream`
-
-| Shell          | Command                                                                                 |
-| -------------- | --------------------------------------------------------------------------------------- |
-| **Bash / zsh** | `git checkout -B sync-upstream-$(date +%Y%m%d) upstream/main --no-track`                |
-| **PowerShell** | `git checkout -B "sync-upstream-$(Get-Date -Format yyyyMMdd)" upstream/main --no-track` |
-
-`--no-track` ensures future pushes default to **origin**, not `upstream`.
-
----
-
-## 3  — Cherry‑pick our patches
-
-```bash
-git cherry-pick 7674fa9 50f1a05   # replace with real SHAs
-```
-
-Resolve any code‑level conflicts, then `git cherry-pick --continue`.
-
-### 3‑b  — Handle **pnpm‑lock** conflicts (if they appear)
+#### Handle **pnpm‑lock** conflicts (if they appear)
 
 1. Leave `pnpm-lock.yaml` in its conflicted state.
 2. Run:
@@ -71,71 +72,13 @@ Resolve any code‑level conflicts, then `git cherry-pick --continue`.
    git cherry-pick --continue   # or git commit if not in cherry‑pick
    ```
 
----
-
-## 4  — Push the branch to **origin** & set tracking
+### Push the branch to **origin** & set tracking
 
 ```bash
-git push -u origin HEAD   # "-u" sets upstream so later pushes are plain `git push`
+git push --set-upstream origin streamliners-main
 ```
 
----
+After running this once you can simply run `git push` to push to the origin branch.
 
-## 5  — Open a pull request
-
-1. Go to [https://github.com/StreamlinersNZ/tinacms/compare](https://github.com/StreamlinersNZ/tinacms/compare)
-2. **Base** = `main`, **Compare** = `sync-upstream‑YYYYMMDD`
-3. Title: **“Sync upstream main + SNZ patches”**.
-4. Wait for CI. Review diff.
-
----
-
-## 6  — Merge
-
-- **Rebase & merge** : keeps a linear history and fast‑forwards `main` if no new commits landed since the PR was opened.
-
----
-
-## 7  — Clean up
-
-```bash
-# remove local + remote work branch
-git branch -d sync-upstream-YYYYMMDD
-git push origin --delete sync-upstream-YYYYMMDD
-```
-
----
-
-## Quick bash/zsh cheat‑sheet (copy‑paste)
-
-```bash
-# fetch + list patches
-git fetch --all --prune
-git cherry -v upstream/main origin/main > .patches
-
-# create sync branch from latest upstream
-git checkout -B sync-upstream-$(date +%Y%m%d) upstream/main --no-track
-
-# replay our patches
-xargs git cherry-pick < .patches
-
-# resolve pnpm lockfile (if needed)
-pnpm install
-
-git push -u origin HEAD
-# — open PR, wait for green, merge via UI —
-```
-
----
-
-### Appendix — Troubleshooting
-
-| Symptom                                | Cause                                                 | Fix                                                                |
-| -------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ |
-| `git push` tries to push to `upstream` | Branch created **without** `--no-track`               | `git branch --unset-upstream` then `git push -u origin HEAD`       |
-| GitHub still shows lockfile conflicts  | `origin/main` gained new commits after branch created | `git fetch origin && git rebase origin/main` (resolve, force‑push) |
-
----
-
->  *Last updated: 2025‑07‑22*
+>  *Last updated: 2025‑08‑26*
 
